@@ -1,0 +1,56 @@
+<form class="card form" (ngSubmit)="onSubmit()">
+  <label class="field-label" for="yt-url">Link do vídeo</label>
+
+  <div class="row">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="url-field">
+      <mat-icon matPrefix>link</mat-icon>
+      <input
+        id="yt-url"
+        matInput
+        type="url"
+        inputmode="url"
+        autocomplete="off"
+        placeholder="https://www.youtube.com/watch?v=..."
+        [formControl]="urlControl"
+      />
+      @if (urlControl.value && !isLoading) {
+        <button matSuffix mat-icon-button type="button" (click)="clear()" aria-label="Limpar link">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+      @if (urlControl.hasError('pattern')) {
+        <mat-error>Esse link não parece ser do YouTube</mat-error>
+      }
+    </mat-form-field>
+
+    <button
+      mat-flat-button
+      class="big submit"
+      type="submit"
+      [disabled]="urlControl.invalid"
+      [class.loading]="isLoading"
+      [attr.aria-busy]="isLoading"
+    >
+      @if (isLoading) {
+        <mat-progress-spinner diameter="18" strokeWidth="2.5" mode="indeterminate" />
+      } @else {
+        <mat-icon>download</mat-icon>
+      }
+      {{ isLoading ? 'Convertendo...' : 'Converter' }}
+    </button>
+  </div>
+
+  @if (hasPreview) {
+    <div class="preview">
+      <app-thumb [url]="urlControl.value" [width]="104" />
+      <div class="preview-text">
+        <strong>Vídeo encontrado</strong>
+        <span class="muted small">O MP3 começa a baixar sozinho assim que a conversão terminar.</span>
+      </div>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <p class="error-text" role="alert"><mat-icon>error_outline</mat-icon>{{ errorMessage }}</p>
+  }
+</form>

@@ -1,0 +1,228 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow"><mat-icon>insights</mat-icon>Relatórios</span>
+      <h1>Como estão os downloads</h1>
+      <p>{{ report ? periodText(report) : 'Carregando...' }}</p>
+    </div>
+    <div class="segmented" role="group" aria-label="Período">
+      @for (p of periods; track p.dias) {
+        <button type="button" [class.active]="p.dias === dias" [attr.aria-pressed]="p.dias === dias" (click)="setPeriod(p.dias)">
+          {{ p.label }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="error-text" role="alert"><mat-icon>cloud_off</mat-icon>{{ error }}</p>
+  }
+
+  @if (report; as r) {
+    <div class="kpis" [class.loading]="loading">
+      <div class="card kpi">
+        <span class="kpi-icon brand"><mat-icon>download</mat-icon></span>
+        <span class="kpi-label">Downloads</span>
+        <span class="kpi-value">{{ r.total }}</span>
+        <span class="kpi-sub">{{ r.sucessos }} com sucesso</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-icon" [class.bad]="r.taxaFalha > 0" [class.ok]="!r.taxaFalha"><mat-icon>{{ r.taxaFalha ? 'error_outline' : 'verified' }}</mat-icon></span>
+        <span class="kpi-label">Taxa de falha</span>
+        <span class="kpi-value">{{ num(r.taxaFalha) }}<small>%</small></span>
+        <span class="meter" [class.empty]="!r.total" [attr.aria-label]="num(successRate(r)) + '% de sucesso'">
+          <span [style.width.%]="successRate(r)"></span>
+        </span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-icon amber"><mat-icon>timer</mat-icon></span>
+        <span class="kpi-label">Tempo médio</span>
+        <span class="kpi-value">{{ num(r.tempoMedioConversao) }}<small> s</small></span>
+        <span class="kpi-sub">para converter cada música</span>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-icon teal"><mat-icon>storage</mat-icon></span>
+        <span class="kpi-label">Volume baixado</span>
+        <span class="kpi-value">{{ mb(r.tamanhoTotalMb) }}</span>
+        <span class="kpi-sub">duração média {{ duration(r.duracaoMedia) }}</span>
+      </div>
+    </div>
+
+    <div class="card" [class.loading]="loading">
+      <div class="card-title">
+        <h2>Downloads por dia</h2>
+        <span class="readout" aria-live="polite">{{ readout(r) }}</span>
+      </div>
+
+      @if (r.total) {
+        <div class="chart">
+          <div class="grid" aria-hidden="true">
+            <span><em>{{ chartMax }}</em></span>
+            <span><em>{{ chartMax / 2 }}</em></span>
+            <span><em>0</em></span>
+          </div>
+          <div class="bars" (mouseleave)="hovered = null">
+            @for (day of r.porDia; track day.data) {
+              <div class="bar" [class.active]="hovered === day" (mouseenter)="hovered = day" [attr.aria-label]="shortDate(day.data) + ': ' + day.total">
+                <div class="stack" [style.height.%]="pct(day.total)">
+                  @if (day.falhas) { <span class="fail" [style.flex-grow]="day.falhas"></span> }
+                  @if (day.sucessos) { <span class="ok" [style.flex-grow]="day.sucessos"></span> }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="axis">
+          @for (day of r.porDia; track day.data; let i = $index) {
+            <span>{{ showLabel(i, r.porDia.length) ? shortDate(day.data) : '' }}</span>
+          }
+        </div>
+        <div class="legend">
+          <span><i class="dot ok"></i>Sucesso</span>
+          <span><i class="dot fail"></i>Falha</span>
+        </div>
+      } @else {
+        <div class="empty">
+          <mat-icon>bar_chart</mat-icon>
+          <strong>Nenhum download nesse período</strong>
+          <span>Converta uma música e ela aparece aqui.</span>
+        </div>
+      }
+    </div>
+
+    <div class="split" [class.loading]="loading">
+      <div class="card">
+        <div class="card-title"><h2>Mais baixadas</h2></div>
+        @if (r.maisBaixadas.length) {
+          <ol class="top">
+            @for (m of r.maisBaixadas; track m.link; let i = $index) {
+              <li>
+                <span class="rank">{{ i + 1 }}</span>
+                <app-thumb [url]="m.link" [width]="56" />
+                <div class="top-text">
+                  <a [href]="m.link" target="_blank" rel="noopener">{{ m.titulo || m.link }}</a>
+                  <span class="top-bar"><span [style.width.%]="(m.downloads / topMax) * 100"></span></span>
+                </div>
+                <span class="top-count">{{ m.downloads }}×</span>
+              </li>
+            }
+          </ol>
+        } @else {
+          <div class="empty"><mat-icon>queue_music</mat-icon><span>Nenhuma música baixada no período.</span></div>
+        }
+      </div>
+
+      <div class="card result">
+        <div class="card-title"><h2>Resultado</h2></div>
+        <div class="donut" [class.empty]="!r.total" [style.--p]="successRate(r)" role="img"
+             [attr.aria-label]="num(successRate(r)) + '% dos downloads com sucesso'">
+          <div class="donut-hole">
+            <strong>{{ r.total ? num(successRate(r), 0) + '%' : '—' }}</strong>
+            <span>sucesso</span>
+          </div>
+        </div>
+        <div class="result-legend">
+          <span><i class="dot ok"></i>Sucesso <b>{{ r.sucessos }}</b></span>
+          <span><i class="dot fail"></i>Falha <b>{{ r.falhas }}</b></span>
+        </div>
+      </div>
+    </div>
+  } @else if (loading) {
+    <div class="card center"><mat-progress-spinner mode="indeterminate" diameter="36" /></div>
+  }
+
+  <div class="card" [class.loading]="loading">
+    <div class="card-title">
+      <div>
+        <h2>Histórico</h2>
+        @if (historyTotal) {
+          <span class="sub">{{ recent.length < historyTotal ? 'Últimos ' + recent.length + ' de ' + historyTotal : historyTotal + ' no período' }}</span>
+        }
+      </div>
+      <div class="exports">
+        <a mat-stroked-button [href]="historyCsv()" download><mat-icon>description</mat-icon>CSV</a>
+        <a mat-stroked-button [href]="historyXlsx()" download><mat-icon>table_view</mat-icon>Excel</a>
+        <a mat-flat-button [href]="reportXlsx()" download><mat-icon>summarize</mat-icon>Relatório completo</a>
+        <button mat-icon-button class="more" [matMenuTriggerFor]="cleanMenu" aria-label="Limpar histórico">
+          <mat-icon>delete_sweep</mat-icon>
+        </button>
+        <mat-menu #cleanMenu="matMenu" xPosition="before">
+          <span class="menu-title">Limpar histórico</span>
+          @for (option of cleanupOptions(); track option.label) {
+            <button mat-menu-item (click)="askCleanup(option)">
+              <mat-icon>{{ option.icon }}</mat-icon>{{ option.label }}
+            </button>
+          }
+        </mat-menu>
+      </div>
+    </div>
+
+    @if (pendingCleanup; as p) {
+      <div class="confirm" [class.none]="!p.count" role="alertdialog" aria-labelledby="confirm-title">
+        <mat-icon>{{ p.count ? 'warning_amber' : 'info' }}</mat-icon>
+        <div class="confirm-text">
+          @if (p.count) {
+            <strong id="confirm-title">Apagar {{ p.count }} {{ p.count === 1 ? 'registro' : 'registros' }}?</strong>
+            <span>{{ p.label }}. Não dá para desfazer. Os MP3 que você já baixou não são afetados.</span>
+          } @else {
+            <strong id="confirm-title">Nada para apagar</strong>
+            <span>Nenhum registro em "{{ p.label }}".</span>
+          }
+        </div>
+        <div class="confirm-actions">
+          <button mat-button (click)="pendingCleanup = null" [disabled]="cleaning">{{ p.count ? 'Cancelar' : 'Fechar' }}</button>
+          @if (p.count) {
+            <button mat-flat-button class="danger" (click)="confirmCleanup()" [disabled]="cleaning">
+              {{ cleaning ? 'Apagando...' : 'Apagar' }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (notice) {
+      <p class="notice" role="status"><mat-icon>check_circle</mat-icon>{{ notice }}</p>
+    }
+
+    @if (recent.length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Música</th>
+              <th>Quando</th>
+              <th class="hide-sm">Duração</th>
+              <th class="hide-sm">Tamanho</th>
+              <th class="hide-sm">Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of recent; track $index) {
+              <tr [class.failed]="row['Resultado'] === 'Falha'">
+                <td>
+                  <div class="song">
+                    <app-thumb [url]="row['Link']" [width]="48" />
+                    <div class="song-text">
+                      <span class="song-title">{{ row['Título'] || row['Link'] }}</span>
+                      @if (row['Erro']) { <small class="err" [title]="row['Erro']">{{ row['Erro'] }}</small> }
+                    </div>
+                  </div>
+                </td>
+                <td class="when">{{ when(row['Data'])[0] }}<small>{{ when(row['Data'])[1] }}</small></td>
+                <td class="hide-sm num">{{ row['Duração'] || '—' }}</td>
+                <td class="hide-sm num">{{ row['Tamanho (MB)'] !== null ? num(row['Tamanho (MB)']) + ' MB' : '—' }}</td>
+                <td class="hide-sm">
+                  <span class="pill" [class.ok]="row['Resultado'] === 'Sucesso'" [class.bad]="row['Resultado'] === 'Falha'">
+                    {{ row['Resultado'] }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!loading) {
+      <div class="empty"><mat-icon>history</mat-icon><strong>Nada por aqui ainda</strong><span>Os downloads aparecem aqui assim que você converter algo.</span></div>
+    }
+  </div>
+</section>

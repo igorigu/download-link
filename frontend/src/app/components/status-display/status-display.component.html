@@ -1,0 +1,28 @@
+@if (downloadService.job$ | async; as job) {
+  <div class="card status" [class]="tone(job)" [@statusAnimation] role="status" aria-live="polite">
+    <div class="status-row">
+      @if (job.titulo) {
+        <app-thumb [url]="job.url" [width]="76" />
+      } @else {
+        <span class="status-icon"><mat-icon>hourglass_top</mat-icon></span>
+      }
+      <div class="status-text">
+        <strong>{{ headline(job) }}</strong>
+        <span [title]="detail(job)">{{ detail(job) }}</span>
+      </div>
+      @if (!running(job)) {
+        <button mat-icon-button (click)="clearStatus()" aria-label="Fechar aviso">
+          <mat-icon>close</mat-icon>
+        </button>
+      } @else {
+        <span class="pct">{{ round(job.progresso) }}%</span>
+      }
+    </div>
+    @if (running(job)) {
+      <mat-progress-bar
+        [mode]="job.etapa === 'baixando' ? 'determinate' : 'indeterminate'"
+        [value]="job.progresso"
+      />
+    }
+  </div>
+}

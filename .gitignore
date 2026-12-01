@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+
+# Histórico local (SQLite)
+backend/data/

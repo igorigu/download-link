@@ -1,0 +1,30 @@
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" routerLink="/" aria-label="YT Converter, página inicial">
+      <span class="brand-mark"><mat-icon>graphic_eq</mat-icon></span>
+      <span class="brand-name">YT Converter</span>
+    </a>
+
+    <nav class="tabs" aria-label="Seções">
+      @for (link of links; track link.path) {
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: link.exact }"
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon>{{ link.icon }}</mat-icon>
+          <span>{{ link.label }}</span>
+        </a>
+      }
+    </nav>
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+
+  <footer class="footer">
+    © {{ year }} YT Converter · Baixe apenas conteúdo que você tem direito de usar.
+  </footer>
+</div>

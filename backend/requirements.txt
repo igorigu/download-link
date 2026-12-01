@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+# yt-dlp sem versão fixa: o YouTube muda com frequência e versões antigas param de funcionar.
+# [default] traz o yt-dlp-ejs, que resolve os desafios JavaScript do YouTube (precisa de deno ou node)
+yt-dlp[default]
+tzdata
+pandas>=2.2
+openpyxl>=3.1
+python-multipart>=0.0.9

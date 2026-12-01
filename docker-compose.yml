@@ -1,0 +1,12 @@
+services:
+  youtube-downloader:
+    build: .
+    container_name: youtube-downloader
+    ports:
+      - "8080:8080"
+    volumes:
+      - historico:/data
+    restart: unless-stopped
+
+volumes:
+  historico:

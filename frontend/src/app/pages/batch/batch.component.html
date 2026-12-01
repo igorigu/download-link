@@ -1,0 +1,136 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow"><mat-icon>library_music</mat-icon>Em lote</span>
+      <h1>Baixe várias músicas de uma vez</h1>
+      <p>Envie uma planilha com os links do YouTube. Os links podem estar em qualquer coluna e os repetidos são ignorados. No fim, vem tudo num ZIP.</p>
+    </div>
+  </header>
+
+  <div class="card">
+    @if (!file) {
+      <label
+        class="dropzone"
+        [class.dragging]="dragging"
+        (dragover)="$event.preventDefault(); dragging = true"
+        (dragleave)="dragging = false"
+        (drop)="onDrop($event)"
+      >
+        <input type="file" accept=".csv,.xlsx,.xlsm,.txt" (change)="onFileInput($event)" class="visually-hidden" />
+        <span class="drop-icon"><mat-icon>upload_file</mat-icon></span>
+        <strong>Arraste a planilha para cá</strong>
+        <span class="muted small">ou <span class="fake-link">clique para escolher</span> · .xlsx ou .csv · até 50 links</span>
+      </label>
+    } @else {
+      <div class="file-chip">
+        <span class="file-icon"><mat-icon>{{ isCsv(file) ? 'description' : 'table_view' }}</mat-icon></span>
+        <div class="file-text">
+          <strong>{{ file.name }}</strong>
+          <span class="muted small">{{ fileSize(file.size) }}</span>
+        </div>
+        <button mat-icon-button type="button" (click)="file = null" [disabled]="sending" aria-label="Remover arquivo">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <button mat-flat-button class="big full" (click)="send()" [disabled]="sending || running">
+        <mat-icon>{{ running ? 'hourglass_top' : 'rocket_launch' }}</mat-icon>
+        {{ sending ? 'Enviando...' : running ? 'Aguarde o lote atual terminar' : 'Começar downloads' }}
+      </button>
+    }
+
+    @if (error) {
+      <p class="error-text" role="alert"><mat-icon>error_outline</mat-icon>{{ error }}</p>
+    }
+
+    <div class="help">
+      <div class="example" aria-hidden="true">
+        <div class="ex-row ex-head"><span>nome</span><span>link</span></div>
+        <div class="ex-row"><span>Música 1</span><span>https://youtu.be/…</span></div>
+        <div class="ex-row"><span>Música 2</span><span>https://youtube.com/watch?v=…</span></div>
+      </div>
+      <div class="help-text">
+        <strong>Como montar a planilha</strong>
+        <span>Uma coluna com os links já basta. Outras colunas, como nome ou artista, são ignoradas.</span>
+        <a href="/modelo-lote.csv" download>
+          <mat-icon>download</mat-icon>Baixar modelo (.csv)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  @if (batch; as b) {
+    <div class="card">
+      <div class="card-title">
+        <div class="batch-name">
+          <h2>{{ b.arquivo }}</h2>
+          <span class="sub">{{ b.status === 'CONCLUIDO' ? 'Lote concluído' : 'Baixando, pode deixar esta página aberta...' }}</span>
+        </div>
+        @if (b.status === 'CONCLUIDO' && b.concluidos > 0) {
+          <a mat-flat-button [href]="zipUrl()" download>
+            <mat-icon>folder_zip</mat-icon>Baixar ZIP ({{ b.concluidos }})
+          </a>
+        }
+      </div>
+
+      <div class="progress-row">
+        <mat-progress-bar mode="determinate" [value]="progress" [class.done-ok]="b.status === 'CONCLUIDO' && !b.falhas" [class.done-bad]="b.status === 'CONCLUIDO' && !b.concluidos" />
+        <span class="pct">{{ b.concluidos + b.falhas }}/{{ b.total }}</span>
+      </div>
+
+      <div class="counters">
+        <span class="pill ok"><mat-icon>check</mat-icon>{{ b.concluidos }} {{ b.concluidos === 1 ? 'pronta' : 'prontas' }}</span>
+        @if (b.falhas) {
+          <span class="pill bad"><mat-icon>close</mat-icon>{{ b.falhas }} com falha</span>
+        }
+        @if (downloading(b)) {
+          <span class="pill brand"><mat-icon>downloading</mat-icon>{{ downloading(b) }} baixando</span>
+        }
+        @if (pending(b)) {
+          <span class="pill"><mat-icon>schedule</mat-icon>{{ pending(b) }} na fila</span>
+        }
+      </div>
+
+      <ul class="items">
+        @for (item of b.itens; track item.url) {
+          <li class="item" [class.failed]="item.status === 'FALHOU'">
+            <app-thumb [url]="item.url" [width]="76" />
+            <div class="item-text">
+              <span class="item-title">{{ item.titulo || item.url }}</span>
+              <small [title]="item.erro || item.url">{{ item.erro || (item.titulo ? item.url : statusLabel[item.status]) }}</small>
+              @if (item.status === 'BAIXANDO') {
+                <mat-progress-bar
+                  class="item-progress"
+                  [mode]="item.etapa === 'baixando' ? 'determinate' : 'indeterminate'"
+                  [value]="item.progresso"
+                />
+              }
+            </div>
+            @switch (item.status) {
+              @case ('CONCLUIDO') {
+                <a mat-icon-button class="dl" [href]="fileUrl(item.filePath!)" download aria-label="Baixar MP3">
+                  <mat-icon>download</mat-icon>
+                </a>
+              }
+              @case ('BAIXANDO') {
+                <span class="pill brand">
+                  <mat-progress-spinner diameter="12" strokeWidth="2" mode="indeterminate" />
+                  {{ item.etapa === 'convertendo' ? 'Convertendo' : item.etapa === 'baixando' ? round(item.progresso) + '%' : 'Iniciando' }}
+                </span>
+              }
+              @case ('FALHOU') {
+                <span class="pill bad">Falhou</span>
+              }
+              @default {
+                <span class="pill">Na fila</span>
+              }
+            }
+          </li>
+        }
+      </ul>
+
+      @if (b.status === 'CONCLUIDO' && b.concluidos > 0) {
+        <p class="muted small footnote"><mat-icon>info</mat-icon>Os arquivos ficam disponíveis por 10 minutos depois que o lote termina.</p>
+      }
+    </div>
+  }
+</section>
