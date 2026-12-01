@@ -97,7 +97,23 @@ O projeto sobe no [Railway](https://railway.com) como um único container: o bac
 
 Não é preciso configurar nenhuma variável: o Railway informa a `PORT` e o restante já vem definido no `Dockerfile`. Depois do deploy, acesse `https://SEU-DOMINIO/api/saude` para conferir a versão do yt-dlp e se o ffmpeg foi encontrado.
 
-<strong>OBS:</strong> O YouTube às vezes bloqueia downloads feitos a partir de servidores na nuvem. Se aparecer o erro pedindo verificação de que não é um robô, tente de novo mais tarde.
+### 🍪 Cookies do YouTube
+
+O YouTube costuma bloquear downloads feitos a partir de servidores na nuvem com a mensagem pedindo verificação de que não é um robô. Para contornar, o servidor pode usar os cookies de uma conta do YouTube logada.
+
+<strong>OBS:</strong> Use uma <strong>conta secundária</strong>. O YouTube pode restringir a conta usada para downloads automáticos.
+
+1. Abra uma **janela anônima** no navegador e entre no YouTube com a conta secundária.
+2. Nessa mesma janela, acesse `https://www.youtube.com/robots.txt`.
+3. Exporte os cookies de `youtube.com` no formato `cookies.txt` (por exemplo, com a extensão *Get cookies.txt LOCALLY*) e **feche a janela anônima** em seguida, sem sair da conta. Assim os cookies não são trocados pelo navegador.
+4. Converta o arquivo para base64 e copie o resultado. No PowerShell:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("cookies.txt")) | Set-Clipboard
+   ```
+5. No Railway, abra **Variables**, crie a variável `YTDLP_COOKIES`, cole o valor e aplique as mudanças.
+6. Acesse `https://SEU-DOMINIO/api/saude` e confira se aparece `"cookies": true`.
+
+Quando os cookies expirarem, o download mostra a mensagem pedindo para exportar novos cookies. Basta repetir os passos acima.
 
 ## 📋 Exemplos de Uso no Terminal
 
@@ -138,6 +154,7 @@ curl -o relatorio.xlsx "http://localhost:8080/api/relatorio?dias=30&formato=xlsx
 | `BATCH_WORKERS` | `2` | Downloads do lote ao mesmo tempo |
 | `BATCH_MAX_ITEMS` | `50` | Máximo de links por planilha |
 | `YTDLP_AUTO_UPDATE` | `1` | Atualiza o yt-dlp quando o container sobe |
+| `YTDLP_COOKIES` | | Cookies do YouTube no formato `cookies.txt`, de preferência em base64 |
 | `CORS_ORIGINS` | `http://localhost:4200` | Origens liberadas, separadas por vírgula |
 
 ## 📄 Documentação

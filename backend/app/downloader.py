@@ -1,3 +1,4 @@
+import base64
 import logging
 import os
 import re
@@ -6,7 +7,8 @@ import tempfile
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -175,12 +177,14 @@ class DownloadManager:
         if ffmpeg:
             options["ffmpeg_location"] = ffmpeg
 
-        with YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=False)
-            meta.update(title=info.get("title"), video_id=info.get("id"), duration=info.get("duration"))
-            report("baixando", 0.0)
-            ydl.process_ie_result(info, download=True)
-
+        with cookie_file() as cookies:
+            if cookies:
+                options["cookiefile"] = cookies
+            with YoutubeDL(options) as ydl:
+                info = ydl.extract_info(url, download=False)
+                meta.update(title=info.get("title"), video_id=info.get("id"), duration=info.get("duration"))
+                report("baixando", 0.0)
+                ydl.process_ie_result(info, download=True)
 
     def resolve_file(self, file_id: str, filename: str) -> Path:
         if not _FILE_ID_RE.match(file_id) or Path(filename).name != filename:
@@ -212,6 +216,7 @@ _FRIENDLY_ERRORS = [
     ("private video", "Esse vídeo é privado."),
     ("video unavailable", "Vídeo indisponível: pode ter sido removido ou bloqueado no seu país."),
     ("confirm your age", "Esse vídeo tem restrição de idade e não pode ser baixado sem login."),
+    ("cookies are no longer valid", "Os cookies do YouTube expiraram. Exporte novos cookies e atualize a variável YTDLP_COOKIES."),
     ("sign in to confirm you", "O YouTube pediu verificação de que não é um robô. Tente de novo mais tarde."),
     ("members-only", "Esse vídeo é exclusivo para membros do canal."),
     ("live event will begin", "Essa transmissão ao vivo ainda não começou."),
@@ -229,3 +234,38 @@ def _short_error(exc: BaseException) -> str:
         if needle in lowered:
             return friendly
     return text[:300]
+
+
+def _cookies_text() -> str | None:
+    raw = os.getenv("YTDLP_COOKIES", "").strip()
+    if not raw:
+        return None
+    if raw.startswith("#") or "\t" in raw:
+        return raw.replace("\\n", "\n").replace("\\t", "\t")
+    try:
+        return base64.b64decode(raw, validate=True).decode("utf-8-sig")
+    except ValueError:
+        log.error("YTDLP_COOKIES não está no formato cookies.txt nem em base64; seguindo sem cookies")
+        return None
+
+
+def has_cookies() -> bool:
+    return _cookies_text() is not None
+
+
+@contextmanager
+def cookie_file() -> Iterator[str | None]:
+    text = _cookies_text()
+    if text is None:
+        yield None
+        return
+    fd, path = tempfile.mkstemp(prefix="yt-cookies-", suffix=".txt")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text.rstrip("\n") + "\n")
+        yield path
+    finally:
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
