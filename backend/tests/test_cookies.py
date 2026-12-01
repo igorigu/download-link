@@ -1,9 +1,12 @@
 import base64
 import os
 
-from app.downloader import cookie_file, has_cookies
+from app.downloader import cookie_file, cookies_logged_in, has_cookies
 
 COOKIES = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tabc123\n"
+SEM_LOGIN = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tPREF\thl=pt\n"
+LOGIN_VENCIDO = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1000\tLOGIN_INFO\tx\n"
+HTTP_ONLY = "# Netscape HTTP Cookie File\n#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t0\t__Secure-3PSID\tx\n"
 
 
 def _read(path):
@@ -46,9 +49,20 @@ def test_cookies_invalidos_sao_ignorados(monkeypatch):
         assert path is None
 
 
+def test_detecta_login(monkeypatch):
+    for texto, logado in [(COOKIES, True), (HTTP_ONLY, True), (SEM_LOGIN, False), (LOGIN_VENCIDO, False)]:
+        monkeypatch.setenv("YTDLP_COOKIES", texto)
+        assert cookies_logged_in() is logado, texto
+
+
 def test_saude_informa_cookies(client, monkeypatch):
     c, _ = client
     monkeypatch.setenv("YTDLP_COOKIES", COOKIES)
-    assert c.get("/api/saude").json()["cookies"] is True
+    saude = c.get("/api/saude").json()
+    assert saude["cookies"] is True and saude["cookiesLogin"] is True
+    monkeypatch.setenv("YTDLP_COOKIES", SEM_LOGIN)
+    saude = c.get("/api/saude").json()
+    assert saude["cookies"] is True and saude["cookiesLogin"] is False
     monkeypatch.delenv("YTDLP_COOKIES")
-    assert c.get("/api/saude").json()["cookies"] is False
+    saude = c.get("/api/saude").json()
+    assert saude["cookies"] is False and saude["cookiesLogin"] is False

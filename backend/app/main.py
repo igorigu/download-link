@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import reports
 from .batch import BatchManager, SpreadsheetError
-from .downloader import DownloadError, DownloadManager, FileNotAvailable, has_cookies
+from .downloader import DownloadError, DownloadManager, FileNotAvailable, cookies_logged_in, has_cookies
 from .history import HistoryStore
 from .jobs import JobManager
 from .models import TIMEZONE, DownloadStatus, YoutubeLinkRequest
@@ -236,7 +236,7 @@ def health() -> dict:
     from yt_dlp.version import __version__ as ytdlp_version
 
     ffmpeg = os.getenv("FFMPEG_LOCATION") or shutil.which("ffmpeg")
-    return {"status": "ok", "ytDlp": ytdlp_version, "ffmpeg": bool(ffmpeg), "cookies": has_cookies()}
+    return {"status": "ok", "ytDlp": ytdlp_version, "ffmpeg": bool(ffmpeg), "cookies": has_cookies(), "cookiesLogin": cookies_logged_in()}
 
 
 class SPAStaticFiles(StaticFiles):

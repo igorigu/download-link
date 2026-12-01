@@ -167,7 +167,7 @@ class DownloadManager:
             "socket_timeout": 30,
             "quiet": True,
             "noprogress": True,
-            "no_warnings": True,
+            "logger": _YtdlpLogger(),
             "js_runtimes": {"deno": {}, "node": {}},
             "postprocessors": [
                 {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "0"}
@@ -211,6 +211,20 @@ class DownloadManager:
             log.info("Arquivos do download %s removidos pela limpeza", fid)
 
 
+class _YtdlpLogger:
+    def debug(self, msg: str) -> None:
+        pass
+
+    def info(self, msg: str) -> None:
+        pass
+
+    def warning(self, msg: str) -> None:
+        log.warning("yt-dlp: %s", msg)
+
+    def error(self, msg: str) -> None:
+        pass
+
+
 _FRIENDLY_ERRORS = [
     ("timed out", "O YouTube demorou demais para responder. Tente de novo em instantes."),
     ("private video", "Esse vídeo é privado."),
@@ -251,6 +265,26 @@ def _cookies_text() -> str | None:
 
 def has_cookies() -> bool:
     return _cookies_text() is not None
+
+
+_LOGIN_COOKIES = {"LOGIN_INFO", "SID", "SAPISID", "__Secure-1PSID", "__Secure-3PSID"}
+
+
+def cookies_logged_in() -> bool:
+    text = _cookies_text()
+    if text is None:
+        return False
+    now = time.time()
+    for line in text.splitlines():
+        if line.startswith("#HttpOnly_"):
+            line = line[len("#HttpOnly_"):]
+        fields = line.split("\t")
+        if len(fields) < 7 or "youtube.com" not in fields[0]:
+            continue
+        expires = int(fields[4]) if fields[4].isdigit() else 0
+        if fields[5] in _LOGIN_COOKIES and (expires == 0 or expires > now):
+            return True
+    return False
 
 
 @contextmanager
