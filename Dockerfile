@@ -10,7 +10,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=denoland/deno:bin-2.1.4 /deno /usr/local/bin/deno
+COPY --from=denoland/deno:bin-2.9.8 /deno /usr/local/bin/deno
 
 WORKDIR /app
 COPY backend/requirements.txt ./

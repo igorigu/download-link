@@ -87,6 +87,18 @@ cd backend
 pytest
 ```
 
+## ☁️ Deploy no Railway
+
+O projeto sobe no [Railway](https://railway.com) como um único container: o back-end serve a API e o site no mesmo endereço. As configurações de build e de verificação de saúde ficam no `railway.json`.
+
+1. No Railway, crie um projeto com **Deploy from GitHub repo** e escolha este repositório.
+2. No serviço criado, abra **Settings > Networking** e clique em **Generate Domain** para ter um endereço público.
+3. Para não perder o histórico a cada deploy, clique com o botão direito no serviço, escolha **Attach volume** e use `/data` como caminho de montagem.
+
+Não é preciso configurar nenhuma variável: o Railway informa a `PORT` e o restante já vem definido no `Dockerfile`. Depois do deploy, acesse `https://SEU-DOMINIO/api/saude` para conferir a versão do yt-dlp e se o ffmpeg foi encontrado.
+
+<strong>OBS:</strong> O YouTube às vezes bloqueia downloads feitos a partir de servidores na nuvem. Se aparecer o erro pedindo verificação de que não é um robô, tente de novo mais tarde.
+
 ## 📋 Exemplos de Uso no Terminal
 
 **Baixar música pelo Link:**
